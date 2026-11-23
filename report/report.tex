@@ -1,0 +1,218 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[margin=2.5cm]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{amsmath,amssymb}
+\usepackage{booktabs}
+\usepackage{graphicx}
+\usepackage{hyperref}
+
+\title{Accelerating GRPO Post-Training with Completion Pruning (CPPO):\\
+Qwen3-0.6B on DAPO-Math-17k}
+\author{Technical task report}
+\date{\today}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+We post-train Qwen3-0.6B on DAPO-Math-17k~\cite{yu2025dapo} with Group Relative Policy
+Optimization (GRPO)~\cite{shao2024deepseekmath}
+using TRL and with Completion Pruning Policy Optimization (CPPO), and compare the two by
+training time, peak GPU memory and quality on gsm8k, minerva\_math and aime24 measured with
+lm-evaluation-harness. The report describes both algorithms, analyses how accurate the
+pruned update is and how much acceleration it can give, documents the implementation and
+the experimental protocol. \textbf{The experiments were not completed within the available
+compute, so the report contains no measured results}: Section~3 holds the table templates
+that the scripts fill in, and Section~4 states expectations derived from the analysis, not
+measurements.
+\end{abstract}
+
+\section{Algorithms}
+
+\subsection{GRPO}
+For a question $q$ the current policy $\pi_{\theta_{\mathrm{old}}}$ samples a group of $G$
+completions $o_1,\dots,o_G$. Each completion receives a reward $r_i$; here $r_i=1$ if the
+\texttt{\textbackslash boxed\{\}} answer is verified against the ground truth by
+\texttt{math-verify} and $r_i=0$ otherwise. The advantage is estimated inside the group,
+without a critic:
+\begin{equation}
+A_i=\frac{r_i-\operatorname{mean}(r_1,\dots,r_G)}{\operatorname{std}(r_1,\dots,r_G)+\varepsilon}.
+\end{equation}
+The policy maximises the clipped surrogate
+\begin{align}
+\mathcal{J}_{\mathrm{GRPO}}(\theta)&=\frac{1}{G}\sum_{i=1}^{G}\frac{1}{|o_i|}\sum_{t=1}^{|o_i|}
+\Big[\min\big(\rho_{i,t}A_i,\;\operatorname{clip}(\rho_{i,t},1-\epsilon,1+\epsilon)A_i\big)
+-\beta\,\mathrm{D}_{\mathrm{KL}}\big(\pi_\theta\,\|\,\pi_{\mathrm{ref}}\big)\Big],\\
+\rho_{i,t}&=\frac{\pi_\theta(o_{i,t}\mid q,o_{i,<t})}{\pi_{\theta_{\mathrm{old}}}(o_{i,t}\mid q,o_{i,<t})}.
+\end{align}
+A training step has two stages. The \emph{rollout} samples $G$ completions per question
+autoregressively and scores them. The \emph{update} runs a teacher-forced forward pass of
+the policy (and of the reference model when $\beta>0$) and a backward pass; its cost is
+proportional to the number of completions that enter the loss.
+
+\subsection{CPPO}
+A completion contributes to the GRPO gradient in proportion to its advantage, and the
+advantage is known after the rollout, before any gradient computation. CPPO
+\cite{lin2025cppo} exploits this:
+\begin{enumerate}
+\item sample and score the full group of $G$ completions as in GRPO;
+\item per question, keep the $k=\lfloor G(1-P)\rfloor$ completions with the largest
+$|A_i|$, where $P$ is the pruning rate, and drop the rest;
+\item run the policy and reference forward passes and the backward pass on the kept
+completions only, normalising the objective by $k$ instead of $G$;
+\item \emph{dynamic completion allocation}: refill the update capacity freed by pruning
+with kept completions of new questions, so that an optimizer step covers $G/k$ times more
+questions and the same number of questions needs $k/G$ times fewer steps.
+\end{enumerate}
+Advantages are computed from the full group and are not re-normalised after pruning.
+
+\subsection{Accuracy of the pruned update}
+CPPO replaces the group gradient $\sum_i A_i\nabla_\theta\log\pi_\theta(o_i)$ by its $k$
+largest-$|A|$ terms. The dropped terms are the smallest in magnitude. A group whose
+rewards are all equal has $A_i=0$ for every $i$ and carries no policy gradient under
+either method; CPPO spends $k$ instead of $G$ backward passes on it.
+
+For a binary reward with $n$ correct completions out of $G$ ($n\le G/2$, $n\le k$), all
+correct completions share one advantage value and all wrong ones another, and the share of
+the total advantage mass that survives pruning is
+\begin{equation}
+\rho=\frac{\sum_{i\in\mathrm{kept}}|A_i|}{\sum_{i=1}^{G}|A_i|}
+=\frac12+\frac{k-n}{2\,(G-n)},
+\end{equation}
+for example $\rho=0.71$ for $(G,k,n)=(8,4,1)$ and $\rho=0.57$ for $(8,2,1)$. Every
+minority-class completion is kept and the cut falls on the majority class. The price is a
+bias: kept advantages no longer sum to zero inside a group, so the update is tilted
+towards the minority outcome (reinforcing rare correct answers on hard questions,
+penalising rare mistakes on easy ones). The trainer logs $\rho$ at every step, and a
+random-subset pruning metric is available as an ablation of equal cost.
+
+\subsection{Achievable acceleration}
+CPPO does not shorten the rollout, because every reward is needed to rank completions.
+Let the rollout take a fraction $f_r$ of GRPO's wall-clock time. For the same number of
+questions,
+\begin{equation}
+\operatorname{speedup}(P)=\frac{1}{f_r+(1-f_r)\,k/G}\;\le\;\frac{1}{f_r}.
+\label{eq:amdahl}
+\end{equation}
+Equation~\eqref{eq:amdahl} reproduces the tables of \cite{lin2025cppo}. Fitting $f_r$ to
+the highest pruning rate of the GSM8K table ($8.32\times$ at $k/G=1/16$) gives $f_r=0.06$
+and predicts $1.88\times$, $3.38\times$, $5.59\times$ for $k=8,4,2$ against the reported
+$1.81\times$, $3.27\times$, $4.89\times$. On the MATH table $f_r=0.18$ predicts
+$1.69\times$, $2.58\times$, $3.51\times$, $4.28\times$ against $1.65\times$, $2.62\times$,
+$3.51\times$, $4.05\times$. The large speedups therefore rely on a cheap rollout (vLLM)
+and an expensive update (three forward passes with $\beta>0$, 1.5\,B to 7\,B models). When
+the rollout dominates, the gain of CPPO is bounded by $1/f_r$, which is why the rollout
+stage has to be accelerated together with the update stage.
+
+\section{Implementation}
+
+\paragraph{GRPO pipeline.} \texttt{ProfiledGRPOTrainer} subclasses TRL's
+\texttt{GRPOTrainer} and only adds measurements: generation, scoring and update wall-clock
+time (with CUDA synchronisation at phase boundaries), peak allocated memory of the rollout
+and update phases, and counters of generated and trained completions.
+
+\paragraph{GRPO + CPPO pipeline.} \texttt{CPPOTrainer} overrides one hook. After TRL has
+generated and scored a rollout batch, the top-$k$ $|A|$ indices are selected per group and
+every per-completion tensor (token ids, masks, advantages, cached log-probabilities) is
+filtered; TRL then shuffles and splits the pruned batch into update micro-batches. With
+$\beta>0$ the reference forward pass is postponed until after pruning, so that it also runs
+on kept completions only; a unit test checks that the result equals TRL's.
+
+\paragraph{Batch geometry.} Both memory-relevant sizes are equal for all methods: $B$
+completions per backward pass and $R$ completions per generate call. TRL's
+\texttt{per\_device\_train\_batch\_size} counts generated completions and is therefore
+scaled by $G/k$ for CPPO. Table~\ref{tab:geometry} shows the default configuration. All
+runs see the same number of questions, as in \cite{lin2025cppo}.
+
+\begin{table}[h]
+\centering
+\small
+\begin{tabular}{lrrrr}
+\toprule
+ & & CPPO & CPPO & CPPO $P{=}0.75$, \\
+ & GRPO & $P{=}0.5$ & $P{=}0.75$ & no allocation \\
+\midrule
+Completions kept per question & 8 & 4 & 2 & 2 \\
+Backward passes per optimizer step & 8 & 8 & 8 & 2 \\
+Questions per optimizer step & 4 & 8 & 16 & 4 \\
+Optimizer steps for 512 questions & 128 & 64 & 32 & 128 \\
+Backward passes for 512 questions & 1024 & 512 & 256 & 256 \\
+\bottomrule
+\end{tabular}
+\caption{Batch geometry with $G=8$, $B=4$, $R=16$ and eight backward passes per optimizer
+step in the baseline.}
+\label{tab:geometry}
+\end{table}
+
+\paragraph{Rollout acceleration.} Sampling can be switched to a vLLM engine colocated on
+the training GPU (continuous batching), with TRL's importance-sampling correction for the
+vLLM/PyTorch mismatch. It applies to GRPO and CPPO alike and lowers $f_r$.
+
+\paragraph{Evaluation pipeline.} \texttt{lm\_eval.simple\_evaluate} with the \texttt{hf}
+backend, the chat template, thinking disabled, the training system prompt and a
+512-token generation budget. Reported metrics: gsm8k \texttt{exact\_match}
+(flexible-extract), minerva\_math \texttt{math\_verify} (sample-weighted over the seven
+subtasks) and aime24 \texttt{exact\_match}.
+
+\paragraph{Setup.} Qwen3-0.6B, DAPO-Math-17k (English subset), accuracy reward, $G=8$,
+at most 512 new tokens, temperature 1, $\beta=0$, clip $\epsilon=0.2$, constant learning
+rate, per-sequence loss normalisation. These defaults differ from \cite{lin2025cppo}
+($G=16$, $\beta=0.04$, 1024 tokens) to fit a single small GPU. The exact arguments of
+every run are stored in \texttt{runs/*/train\_metrics.json}.
+
+\section{Performance comparison}
+
+Tables~\ref{tab:results} and~\ref{tab:quality} are generated by
+\texttt{scripts/make\_report.sh} from the run logs. Speedups are relative to the GRPO run; scores are percentages; ``final reward'' is
+the mean training reward over the last 20\,\% of logged steps.
+
+\begin{table}[h]
+\centering
+\resizebox{\textwidth}{!}{\input{results_table.tex}}
+\caption{Training cost of GRPO and GRPO + CPPO for the same number of questions.}
+\label{tab:results}
+\end{table}
+
+\begin{table}[h]
+\centering
+\input{results_table_quality.tex}
+\caption{Final training reward and lm\_eval scores (\%) of the base model, GRPO and
+GRPO + CPPO.}
+\label{tab:quality}
+\end{table}
+
+\section{Resource efficiency analysis}
+
+\begin{itemize}
+\item \textbf{Update stage.} Backward passes drop by $k/G$ (Table~\ref{tab:geometry}), so
+the update time is expected to fall almost proportionally; the ``update speedup'' column
+isolates this effect.
+\item \textbf{Total time.} Bounded by $1/f_r$ (Eq.~\ref{eq:amdahl}), where $f_r$ is the
+ratio of the generation column to the training time of the GRPO row. With plain
+\texttt{generate} on a 0.6\,B model the rollout is the dominant cost, so the total speedup
+is expected to be far below the figures of \cite{lin2025cppo}; with vLLM the rollout share
+shrinks and the gain grows.
+\item \textbf{Memory.} Rollout and update batch sizes are equal across methods, so peak
+memory is expected to match; the saving of CPPO can be converted into memory by dividing
+the update batch by $G/k$ without allocation.
+\item \textbf{Quality.} Differences on gsm8k, minerva\_math and aime24 must be judged
+against the standard errors stored in \texttt{runs/*/eval/results.json}; aime24 has 30
+problems, so one problem is 3.3 points.
+\end{itemize}
+
+\section{Limitations}
+CPPO is implemented for single-GPU, text-only training. With vLLM, TRL scores all
+completions with the training model for importance sampling before pruning, so one
+no-gradient forward pass is not saved. With LoRA and $\beta>0$ the reference pass runs on
+all completions. Hyperparameters were not tuned.
+
+\begin{thebibliography}{9}
+\bibitem{lin2025cppo} Z.~Lin, M.~Lin, Y.~Xie, R.~Ji. CPPO: Accelerating the Training of
+Group Relative Policy Optimization-Based Reasoning Models. arXiv:2503.22342, 2025.
+\bibitem{shao2024deepseekmath} Z.~Shao et al. DeepSeekMath: Pushing the Limits of
+Mathematical Reasoning in Open Language Models. arXiv:2402.03300, 2024.
+\bibitem{yu2025dapo} Q.~Yu et al. DAPO: An Open-Source LLM Reinforcement Learning System
+at Scale. arXiv:2503.14476, 2025.
+\end{thebibliography}
+
+\end{document}

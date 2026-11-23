@@ -1,0 +1,51 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "rl-accel"
+version = "0.1.0"
+description = "GRPO and GRPO + CPPO post-training of Qwen3-0.6B with TRL, evaluated with lm_eval"
+readme = "README.md"
+requires-python = ">=3.10"
+dependencies = [
+    "trl==1.18.0",
+    "transformers>=5.20,<6",
+    "datasets>=4.0",
+    "accelerate>=1.10",
+    "peft>=0.17",
+    "math-verify>=0.8.0",
+]
+
+[project.optional-dependencies]
+eval = ["lm_eval[hf,math]==0.4.13"]
+vllm = ["vllm>=0.23.0,<0.34.0"]
+dev = ["pylint>=4.0", "mypy>=1.15", "pytest>=8.0"]
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["src", "."]
+filterwarnings = ["ignore::DeprecationWarning", "ignore::FutureWarning", "ignore::UserWarning"]
+
+[tool.pylint.main]
+source-roots = ["src", "."]
+
+[tool.pylint.format]
+max-line-length = 100
+
+[tool.pylint.design]
+max-args = 6
+max-attributes = 40
+max-positional-arguments = 6
+
+[tool.mypy]
+mypy_path = "src"
+disallow_untyped_defs = true
+disallow_incomplete_defs = true
+warn_unused_ignores = true
+warn_redundant_casts = true
+ignore_missing_imports = true
+follow_imports = "silent"
