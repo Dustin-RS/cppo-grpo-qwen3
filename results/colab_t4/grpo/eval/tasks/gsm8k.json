@@ -1,0 +1,31 @@
+{
+  "settings": {
+    "model_path": "/content/runs/grpo/final",
+    "limit": 100,
+    "max_gen_toks": 512,
+    "enable_thinking": false,
+    "system_instruction": true,
+    "seed": 0
+  },
+  "results": {
+    "gsm8k": {
+      "name": "gsm8k",
+      "alias": "gsm8k",
+      "sample_len": 100,
+      "exact_match,strict-match": 0.1,
+      "exact_match_stderr,strict-match": 0.030151134457776348,
+      "exact_match,flexible-extract": 0.12,
+      "exact_match_stderr,flexible-extract": 0.03265986323710906
+    }
+  },
+  "n-samples": {
+    "gsm8k": {
+      "original": 1319,
+      "effective": 100
+    }
+  },
+  "versions": {
+    "gsm8k": 3.0
+  },
+  "seconds": 81.92351500800032
+}

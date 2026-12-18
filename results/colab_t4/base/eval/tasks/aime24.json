@@ -1,0 +1,29 @@
+{
+  "settings": {
+    "model_path": "Qwen/Qwen3-0.6B",
+    "limit": 100,
+    "max_gen_toks": 512,
+    "enable_thinking": false,
+    "system_instruction": true,
+    "seed": 0
+  },
+  "results": {
+    "aime24": {
+      "name": "aime24",
+      "alias": "aime24",
+      "sample_len": 30,
+      "exact_match,none": 0.0,
+      "exact_match_stderr,none": 0.0
+    }
+  },
+  "n-samples": {
+    "aime24": {
+      "original": 30,
+      "effective": 30
+    }
+  },
+  "versions": {
+    "aime24": 0.0
+  },
+  "seconds": 51.92059499300012
+}

@@ -146,6 +146,20 @@ def evaluate_task(model: HFLM, task: str, args: EvalArguments) -> dict[str, Any]
     return {key: results[key] for key in RESULT_KEYS if key in results}
 
 
+def evaluate_with_fallback(model: HFLM, task: str, args: EvalArguments) -> dict[str, Any]:
+    """Run a task, halving the batch size and retrying when the GPU runs out of memory."""
+    while True:
+        try:
+            return evaluate_task(model, task, args)
+        except torch.cuda.OutOfMemoryError:
+            batch = int(model.batch_size_per_gpu)
+            if batch <= 1:
+                raise
+            model.batch_size_per_gpu = batch // 2
+            torch.cuda.empty_cache()
+            print(f"[rl_accel] {task}: out of GPU memory, retrying with batch {batch // 2}")
+
+
 def main(argv: Sequence[str] | None = None) -> None:
     """Evaluate one model task by task and write ``results.json`` and ``summary.json``.
 
@@ -175,7 +189,7 @@ def main(argv: Sequence[str] | None = None) -> None:
                     device="cuda" if torch.cuda.is_available() else "cpu",
                 )
             start = time.perf_counter()
-            stored = {"settings": settings, **evaluate_task(model, task, args)}
+            stored = {"settings": settings, **evaluate_with_fallback(model, task, args)}
             stored["seconds"] = time.perf_counter() - start
             checkpoint.write_text(json.dumps(stored, indent=2, default=str), encoding="utf-8")
             print(f"[rl_accel] {task} done in {stored['seconds']:.0f}s -> {checkpoint}")

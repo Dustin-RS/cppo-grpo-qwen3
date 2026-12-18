@@ -1,0 +1,13 @@
+{
+  "gsm8k": {
+    "exact_match,strict-match": 0.02,
+    "exact_match,flexible-extract": 0.26
+  },
+  "minerva_math": {
+    "exact_match,none": 0.0,
+    "math_verify,none": 0.3171428571428571
+  },
+  "aime24": {
+    "exact_match,none": 0.03333333333333333
+  }
+}

@@ -1,0 +1,31 @@
+{
+  "settings": {
+    "model_path": "/content/drive/MyDrive/cppo_runs/cppo_p0.75/final",
+    "limit": 100,
+    "max_gen_toks": 512,
+    "enable_thinking": false,
+    "system_instruction": true,
+    "seed": 0
+  },
+  "results": {
+    "gsm8k": {
+      "name": "gsm8k",
+      "alias": "gsm8k",
+      "sample_len": 100,
+      "exact_match,strict-match": 0.01,
+      "exact_match_stderr,strict-match": 0.009999999999999995,
+      "exact_match,flexible-extract": 0.37,
+      "exact_match_stderr,flexible-extract": 0.048523658709391
+    }
+  },
+  "n-samples": {
+    "gsm8k": {
+      "original": 1319,
+      "effective": 100
+    }
+  },
+  "versions": {
+    "gsm8k": 3.0
+  },
+  "seconds": 120.98271840199959
+}

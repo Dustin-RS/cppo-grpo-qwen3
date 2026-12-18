@@ -1,0 +1,29 @@
+{
+  "settings": {
+    "model_path": "/content/drive/MyDrive/cppo_runs/cppo_p0.75/final",
+    "limit": 100,
+    "max_gen_toks": 512,
+    "enable_thinking": false,
+    "system_instruction": true,
+    "seed": 0
+  },
+  "results": {
+    "aime24": {
+      "name": "aime24",
+      "alias": "aime24",
+      "sample_len": 30,
+      "exact_match,none": 0.03333333333333333,
+      "exact_match_stderr,none": 0.03333333333333333
+    }
+  },
+  "n-samples": {
+    "aime24": {
+      "original": 30,
+      "effective": 30
+    }
+  },
+  "versions": {
+    "aime24": 0.0
+  },
+  "seconds": 45.379548475000774
+}

@@ -1,0 +1,129 @@
+{
+  "settings": {
+    "model_path": "/content/drive/MyDrive/cppo_runs/cppo_p0.5/final",
+    "limit": 100,
+    "max_gen_toks": 512,
+    "enable_thinking": false,
+    "system_instruction": true,
+    "seed": 0
+  },
+  "results": {
+    "minerva_math_algebra": {
+      "name": "minerva_math_algebra",
+      "alias": "minerva_math_algebra",
+      "sample_len": 100,
+      "exact_match,none": 0.0,
+      "exact_match_stderr,none": 0.0,
+      "math_verify,none": 0.57,
+      "math_verify_stderr,none": 0.049756985195624305
+    },
+    "minerva_math_counting_and_prob": {
+      "name": "minerva_math_counting_and_prob",
+      "alias": "minerva_math_counting_and_prob",
+      "sample_len": 100,
+      "exact_match,none": 0.0,
+      "exact_match_stderr,none": 0.0,
+      "math_verify,none": 0.23,
+      "math_verify_stderr,none": 0.04229525846816507
+    },
+    "minerva_math_geometry": {
+      "name": "minerva_math_geometry",
+      "alias": "minerva_math_geometry",
+      "sample_len": 100,
+      "exact_match,none": 0.0,
+      "exact_match_stderr,none": 0.0,
+      "math_verify,none": 0.3,
+      "math_verify_stderr,none": 0.04605661864718382
+    },
+    "minerva_math_intermediate_algebra": {
+      "name": "minerva_math_intermediate_algebra",
+      "alias": "minerva_math_intermediate_algebra",
+      "sample_len": 100,
+      "exact_match,none": 0.0,
+      "exact_match_stderr,none": 0.0,
+      "math_verify,none": 0.19,
+      "math_verify_stderr,none": 0.039427724440366255
+    },
+    "minerva_math_num_theory": {
+      "name": "minerva_math_num_theory",
+      "alias": "minerva_math_num_theory",
+      "sample_len": 100,
+      "exact_match,none": 0.0,
+      "exact_match_stderr,none": 0.0,
+      "math_verify,none": 0.22,
+      "math_verify_stderr,none": 0.041633319989322654
+    },
+    "minerva_math_prealgebra": {
+      "name": "minerva_math_prealgebra",
+      "alias": "minerva_math_prealgebra",
+      "sample_len": 100,
+      "exact_match,none": 0.0,
+      "exact_match_stderr,none": 0.0,
+      "math_verify,none": 0.55,
+      "math_verify_stderr,none": 0.05
+    },
+    "minerva_math_precalc": {
+      "name": "minerva_math_precalc",
+      "alias": "minerva_math_precalc",
+      "sample_len": 100,
+      "exact_match,none": 0.0,
+      "exact_match_stderr,none": 0.0,
+      "math_verify,none": 0.16,
+      "math_verify_stderr,none": 0.03684529491774706
+    },
+    "minerva_math": {
+      "alias": "minerva_math",
+      "name": "minerva_math",
+      "sample_len": 700,
+      "exact_match,none": 0.0,
+      "exact_match_stderr,none": 0.0,
+      "math_verify,none": 0.3171428571428571,
+      "math_verify_stderr,none": 0.01661773894300362,
+      "sample_count": {
+        "exact_match,none": 700,
+        "math_verify,none": 700
+      }
+    }
+  },
+  "n-samples": {
+    "minerva_math_algebra": {
+      "original": 1187,
+      "effective": 100
+    },
+    "minerva_math_counting_and_prob": {
+      "original": 474,
+      "effective": 100
+    },
+    "minerva_math_geometry": {
+      "original": 479,
+      "effective": 100
+    },
+    "minerva_math_intermediate_algebra": {
+      "original": 903,
+      "effective": 100
+    },
+    "minerva_math_num_theory": {
+      "original": 540,
+      "effective": 100
+    },
+    "minerva_math_prealgebra": {
+      "original": 871,
+      "effective": 100
+    },
+    "minerva_math_precalc": {
+      "original": 546,
+      "effective": 100
+    }
+  },
+  "versions": {
+    "minerva_math": "1.0",
+    "minerva_math_algebra": 3.1,
+    "minerva_math_counting_and_prob": 3.1,
+    "minerva_math_geometry": 3.1,
+    "minerva_math_intermediate_algebra": 3.1,
+    "minerva_math_num_theory": 3.1,
+    "minerva_math_prealgebra": 3.1,
+    "minerva_math_precalc": 3.1
+  },
+  "seconds": 907.4855710960001
+}

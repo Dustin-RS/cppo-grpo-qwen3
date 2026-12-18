@@ -1,0 +1,31 @@
+{
+  "settings": {
+    "model_path": "Qwen/Qwen3-0.6B",
+    "limit": 100,
+    "max_gen_toks": 512,
+    "enable_thinking": false,
+    "system_instruction": true,
+    "seed": 0
+  },
+  "results": {
+    "gsm8k": {
+      "name": "gsm8k",
+      "alias": "gsm8k",
+      "sample_len": 100,
+      "exact_match,strict-match": 0.0,
+      "exact_match_stderr,strict-match": 0.0,
+      "exact_match,flexible-extract": 0.38,
+      "exact_match_stderr,flexible-extract": 0.048783173121456316
+    }
+  },
+  "n-samples": {
+    "gsm8k": {
+      "original": 1319,
+      "effective": 100
+    }
+  },
+  "versions": {
+    "gsm8k": 3.0
+  },
+  "seconds": 146.13240933999987
+}
